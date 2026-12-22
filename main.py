@@ -1,50 +1,72 @@
-"""Dad's reply, compressed into a single text.
+"""Text From Dad: one photo of a new place, one instant home inspection.
 
-Every dad text is really four texts wearing a trench coat: a one-letter
-acknowledgment, a relayed message from Mom, a household law restated,
-and a repair quote of exactly zero dollars. This module assembles that
-reply from its moving parts and ships it to the entry file.
+The kid sends a proud picture of the new house. Dad replies the way dads
+do -- he spots the wasted electricity and the sagging gutter before he
+gets around to the compliment, then schedules himself for Saturday with
+a ladder. The pride is real; it just has to wait its turn behind the
+maintenance report.
 """
 
 import os
 
-ACK = "K."
-MOM_RELAY = "Your mother says hi"
-HOUSE_RULE = "don't touch my thermostat"
-CAR_DIAGNOSIS = "that car noise? Turn the radio up. Fixed."
-SIGN_OFF = "Love, Dad (sent from my iPad)"
-
-CHARACTER_BUDGET = 160
-DESTINATION = "/output/entry.txt"
-
-
-def assemble_dad_reply():
-    """Stitch the fragments the way Dad would: commas, no small talk."""
-    middle = ", ".join([MOM_RELAY, HOUSE_RULE])
-    return f"{ACK} {middle}, and {CAR_DIAGNOSIS} {SIGN_OFF}"
+# The reply is built in the order Dad actually thinks it: verdict on the
+# house, two things wrong with it, an order not to touch anything, his
+# own arrival time, and only then the feeling.
+HOUSE_VERDICT = "Good bones."
+PORCH_LIGHT_COMPLAINT = "Porch light's burning at noon,"
+GUTTER_REPORT = "gutter's sagging like a hammock."
+STAND_DOWN_ORDER = "Don't touch it,"
+LADDER_APPOINTMENT = "I'll bring my ladder Saturday."
+BURIED_PRIDE = "Proud of you."
 
 
-def check_dad_energy(reply):
-    """A real dad text defends the thermostat and signs its name."""
-    if len(reply) > CHARACTER_BUDGET:
-        raise ValueError(f"reply runs {len(reply)} chars, budget is {CHARACTER_BUDGET}")
-    if "thermostat" not in reply:
-        raise ValueError("no thermostat defense, not a dad text")
-    if "\n" in reply:
-        raise ValueError("dad sends one line, not a paragraph")
-    if not reply.startswith("K."):
-        raise ValueError("a dad reply opens with the full stop, always")
-    if not reply.endswith("(sent from my iPad)"):
-        raise ValueError("missing the iPad signature Dad never turned off")
-    return reply
+def assemble_reply() -> str:
+    """Join the inspection beats into the single text Dad sends back."""
+    beats = [
+        HOUSE_VERDICT,
+        PORCH_LIGHT_COMPLAINT,
+        GUTTER_REPORT,
+        STAND_DOWN_ORDER,
+        LADDER_APPOINTMENT,
+        BURIED_PRIDE,
+    ]
+    return " ".join(beats)
 
 
-def deliver(reply):
-    folder = os.path.dirname(DESTINATION)
-    os.makedirs(folder, exist_ok=True)
-    with open(DESTINATION, "w", encoding="utf-8") as handle:
+def check_reply(reply: str) -> None:
+    """Guard the contest shape and the joke's load-bearing parts.
+
+    Explicit raises (not assert) so the checks still run under -O.
+    """
+    if not 1 <= len(reply) <= 160:
+        raise ValueError(f"reply must be 1-160 characters, got {len(reply)}")
+    if "\n" in reply or "\r" in reply:
+        raise ValueError("reply must be a single line")
+    # The comedy is inspection first, pride last; if either end moves,
+    # it stops sounding like Dad.
+    if not reply.startswith(HOUSE_VERDICT):
+        raise ValueError("reply must open with the verdict on the house")
+    if not reply.endswith(BURIED_PRIDE):
+        raise ValueError("the pride has to come last, after the inspection")
+    if "ladder Saturday" not in reply:
+        raise ValueError("Dad must appoint himself, ladder and all, for Saturday")
+    # Both inspection findings must land before the stand-down order;
+    # Dad lists the faults first, then forbids anyone else fixing them.
+    if not (
+        reply.index(PORCH_LIGHT_COMPLAINT)
+        < reply.index(GUTTER_REPORT)
+        < reply.index(STAND_DOWN_ORDER)
+    ):
+        raise ValueError("inspection findings must precede the stand-down order")
+
+
+def main() -> None:
+    reply = assemble_reply()
+    check_reply(reply)
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
         handle.write(reply)
 
 
 if __name__ == "__main__":
-    deliver(check_dad_energy(assemble_dad_reply()))
+    main()
